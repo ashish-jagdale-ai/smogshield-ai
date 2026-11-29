@@ -6,6 +6,10 @@ interface HeaderProps {
   hasAssessment: boolean;
 }
 
+/**
+ * Top brand header and reset control bar.
+ * Provides accessible skip-to-content anchor and live AI engine status.
+ */
 export const Header: React.FC<HeaderProps> = ({ onReset, hasAssessment }) => {
   return (
     <>
@@ -24,7 +28,7 @@ export const Header: React.FC<HeaderProps> = ({ onReset, hasAssessment }) => {
                   SmogShield AI
                 </span>
                 <span className="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                  Phase 2 Live
+                  Live Telemetry
                 </span>
               </div>
               <p className="text-xs text-slate-500 font-medium">

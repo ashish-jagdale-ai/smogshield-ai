@@ -8,12 +8,36 @@ import {
   type UserProfileInput,
 } from '../types/smog';
 
-const PLAN_TIMEOUT_MS = 25000; // 25 seconds
+export const PLAN_TIMEOUT_MS = 25000; // 25 seconds
+
+/**
+ * Maps HTTP status codes from the /api/plan endpoint into typed PlanServiceErrors.
+ */
+export function mapHttpErrorToPlanError(
+  status: number,
+  errorMessage: string,
+  fieldErrors?: unknown
+): PlanServiceError {
+  if (status === 429) {
+    return new PlanServiceError('RATE_LIMITED', errorMessage, 429);
+  }
+  if (status === 503) {
+    return new PlanServiceError('SERVER_CONFIG_ERROR', errorMessage, 503);
+  }
+  if (status === 400) {
+    return new PlanServiceError('VALIDATION_ERROR', errorMessage, 400, fieldErrors);
+  }
+  return new PlanServiceError('MODEL_ERROR', errorMessage, status);
+}
 
 /**
  * Sends validated household profile and live air quality data
  * to the secure serverless /api/plan endpoint to generate a personalized
  * Smog Action Plan.
+ *
+ * @param profile - User demographic, commute, and home envelope configuration
+ * @param airQuality - Live telemetry and 24-hour forecast snapshot
+ * @returns Promise resolving to validated SmogActionPlanResponse
  */
 export async function generateSmogActionPlan(
   profile: UserProfileInput,
@@ -73,25 +97,7 @@ export async function generateSmogActionPlan(
           ? errorBody.message
           : `Server returned error status ${res.status}`;
 
-      if (res.status === 429) {
-        throw new PlanServiceError('RATE_LIMITED', errorMessage, 429);
-      }
-      if (res.status === 503) {
-        throw new PlanServiceError('SERVER_CONFIG_ERROR', errorMessage, 503);
-      }
-      if (res.status === 400) {
-        throw new PlanServiceError(
-          'VALIDATION_ERROR',
-          errorMessage,
-          400,
-          errorBody.fieldErrors
-        );
-      }
-      if (res.status === 500 || res.status === 502) {
-        throw new PlanServiceError('MODEL_ERROR', errorMessage, res.status);
-      }
-
-      throw new PlanServiceError('MODEL_ERROR', errorMessage, res.status);
+      throw mapHttpErrorToPlanError(res.status, errorMessage, errorBody.fieldErrors);
     }
 
     const data = await res.json();

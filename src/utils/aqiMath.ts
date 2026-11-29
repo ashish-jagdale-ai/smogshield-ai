@@ -5,12 +5,44 @@ import type {
   SafestWindow,
 } from '../types/smog';
 
+// ==========================================
+// Named AQI Breakpoints & Constants
+// ==========================================
+
+export const AQI_GOOD_MAX = 50;
+export const AQI_MODERATE_MAX = 100;
+export const AQI_UNHEALTHY_SENSITIVE_MAX = 150;
+export const AQI_UNHEALTHY_MAX = 200;
+export const AQI_VERY_UNHEALTHY_MAX = 300;
+export const SLIDING_WINDOW_HOURS = 3;
+
+/**
+ * Formats an ISO datetime string into a user-friendly local hour (e.g., "02:00 PM").
+ * Gracefully falls back to the raw string if parsing fails.
+ *
+ * @param isoString - ISO formatted datetime string or hour identifier
+ * @returns Formatted hour string
+ */
+export function formatHour(isoString: string): string {
+  if (!isoString) return '';
+  try {
+    const d = new Date(isoString);
+    if (isNaN(d.getTime())) return isoString;
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  } catch {
+    return isoString;
+  }
+}
+
 /**
  * Sanitizes raw user city input:
  * - Strips any HTML tags or angular brackets
  * - Removes control characters
  * - Normalizes multiple spaces/tabs into single space
  * - Trims leading/trailing whitespace
+ *
+ * @param raw - Unprocessed user city string
+ * @returns Cleaned and sanitized city string
  */
 export function sanitizeCityInput(raw: string): string {
   if (!raw) return '';
@@ -24,11 +56,14 @@ export function sanitizeCityInput(raw: string): string {
 /**
  * Classifies an EPA US AQI value into standard severity bands,
  * clinical guidance, and visual badge tones.
+ *
+ * @param aqi - Numeric US AQI score
+ * @returns AqiClassification object containing label, severity, guidance, and tone
  */
 export function classifyAqi(aqi: number): AqiClassification {
   const roundedAqi = Math.max(0, Math.round(aqi));
 
-  if (roundedAqi <= 50) {
+  if (roundedAqi <= AQI_GOOD_MAX) {
     return {
       label: 'Good',
       severity: 'good',
@@ -37,7 +72,7 @@ export function classifyAqi(aqi: number): AqiClassification {
     };
   }
 
-  if (roundedAqi <= 100) {
+  if (roundedAqi <= AQI_MODERATE_MAX) {
     return {
       label: 'Moderate',
       severity: 'moderate',
@@ -46,7 +81,7 @@ export function classifyAqi(aqi: number): AqiClassification {
     };
   }
 
-  if (roundedAqi <= 150) {
+  if (roundedAqi <= AQI_UNHEALTHY_SENSITIVE_MAX) {
     return {
       label: 'Unhealthy for Sensitive Groups',
       severity: 'unhealthy_sensitive',
@@ -55,7 +90,7 @@ export function classifyAqi(aqi: number): AqiClassification {
     };
   }
 
-  if (roundedAqi <= 200) {
+  if (roundedAqi <= AQI_UNHEALTHY_MAX) {
     return {
       label: 'Unhealthy',
       severity: 'unhealthy',
@@ -64,7 +99,7 @@ export function classifyAqi(aqi: number): AqiClassification {
     };
   }
 
-  if (roundedAqi <= 300) {
+  if (roundedAqi <= AQI_VERY_UNHEALTHY_MAX) {
     return {
       label: 'Very Unhealthy',
       severity: 'very_unhealthy',
@@ -89,6 +124,9 @@ export interface OutdoorWindowAnalysis {
 /**
  * Finds the safest (lowest PM2.5) and peak risk (highest PM2.5)
  * continuous 3-hour sliding windows across the hourly forecast.
+ *
+ * @param hourly - Array of 24-hour forecast data points
+ * @returns OutdoorWindowAnalysis containing safest and peak 3-hour sliding windows
  */
 export function findSafestOutdoorWindow(
   hourly: HourlyAqiPoint[]
@@ -101,7 +139,7 @@ export function findSafestOutdoorWindow(
     };
   }
 
-  const windowSize = Math.min(3, hourly.length);
+  const windowSize = Math.min(SLIDING_WINDOW_HOURS, hourly.length);
 
   let minAvg = Number.POSITIVE_INFINITY;
   let maxAvg = Number.NEGATIVE_INFINITY;

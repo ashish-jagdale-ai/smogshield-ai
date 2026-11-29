@@ -10,11 +10,17 @@ import {
 } from 'lucide-react';
 import type { LiveAirQualityData, SmogActionPlanResponse } from '../types/smog';
 
+export const COPY_FEEDBACK_TIMEOUT_MS = 2000;
+
 interface GenAiInspectorProps {
   plan: SmogActionPlanResponse;
   liveAqi: LiveAirQualityData;
 }
 
+/**
+ * GenAI Inspector drawer providing complete transparency into the live Gemini 3.8 Flash pipeline.
+ * Displays neighborhood community multiplier, prompt grounding summary, and raw structured JSON.
+ */
 export const GenAiInspector: React.FC<GenAiInspectorProps> = ({ plan, liveAqi }) => {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
@@ -22,7 +28,7 @@ export const GenAiInspector: React.FC<GenAiInspectorProps> = ({ plan, liveAqi })
   const handleCopyJson = () => {
     navigator.clipboard.writeText(JSON.stringify(plan, null, 2));
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    setTimeout(() => setCopied(false), COPY_FEEDBACK_TIMEOUT_MS);
   };
 
   return (
@@ -98,66 +104,56 @@ export const GenAiInspector: React.FC<GenAiInspectorProps> = ({ plan, liveAqi })
               </span>
               <span className="flex items-center gap-1.5 bg-[#1A1D1B] light:bg-white border border-[#2A2E2B] light:border-[#DDE3E0] px-3 py-1.5 rounded-full text-[#9FA6A1] light:text-[#58615C]">
                 <Sparkles className="w-3.5 h-3.5 text-[#99D977]" aria-hidden="true" />
-                Generated:{' '}
-                <time dateTime={plan.generatedAt}>
-                  {new Date(plan.generatedAt).toLocaleTimeString()}
-                </time>
+                Validation: <strong className="text-[#99D977] font-mono">Zod Schema Passed</strong>
               </span>
+              <span className="flex items-center gap-1.5 bg-[#1A1D1B] light:bg-white border border-[#2A2E2B] light:border-[#DDE3E0] px-3 py-1.5 rounded-full text-[#9FA6A1] light:text-[#58615C]">
+                Timestamp: <span className="font-mono">{new Date(plan.generatedAt).toLocaleTimeString()}</span>
+              </span>
+
               <button
                 type="button"
                 onClick={handleCopyJson}
-                className="ml-auto inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 bg-[#1A1D1B] hover:bg-[#2A2E2B] light:bg-white light:hover:bg-slate-100 border border-[#2A2E2B] light:border-[#DDE3E0] rounded-full text-white light:text-[#121614] transition cursor-pointer"
-                aria-label="Copy JSON to clipboard"
+                className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1A1D1B] hover:bg-[#2A2E2B] light:bg-white light:hover:bg-[#E4ECE7] text-white light:text-[#121614] border border-[#2A2E2B] light:border-[#DDE3E0] rounded-full text-xs font-bold transition cursor-pointer"
+                aria-label="Copy raw JSON payload to clipboard"
               >
-                <Copy className="w-3.5 h-3.5 text-[#9FA6A1]" aria-hidden="true" />
-                <span>{copied ? 'Copied JSON!' : 'Copy Plan JSON'}</span>
+                <Copy className="w-3.5 h-3.5 text-[#99D977]" aria-hidden="true" />
+                <span>{copied ? 'Copied to Clipboard!' : 'Copy Plan JSON'}</span>
               </button>
             </div>
 
-            {/* Structured Grounding Context */}
+            {/* Prompt preview string */}
             <div className="space-y-1.5">
               <label
-                htmlFor="prompt-preview-block"
-                className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#9FA6A1] light:text-[#58615C] block"
+                htmlFor="prompt-preview-box"
+                className="text-xs font-mono font-bold uppercase tracking-wider text-[#9FA6A1] light:text-[#58615C] block"
               >
-                Structured Grounding Context Transmitted to Gemini
+                Prompt Grounding Payload Preview
               </label>
-              <textarea
-                id="prompt-preview-block"
-                readOnly
-                rows={2}
-                value={plan.promptPreview}
-                className="w-full bg-[#1A1D1B] light:bg-white border border-[#2A2E2B] light:border-[#DDE3E0] rounded-xl p-3 text-xs font-mono text-white light:text-[#121614] resize-none focus:outline-none"
-              />
+              <div
+                id="prompt-preview-box"
+                tabIndex={0}
+                className="p-3 bg-[#1A1D1B] light:bg-white border border-[#2A2E2B] light:border-[#DDE3E0] rounded-xl text-xs font-mono text-white/90 light:text-[#121614] overflow-x-auto select-all focus:outline-none focus:ring-1 focus:ring-[#99D977]"
+              >
+                {plan.promptPreview ||
+                  `Target City: ${liveAqi.city} | Current PM2.5: ${liveAqi.currentPm25} | AQI: ${liveAqi.currentAqi}`}
+              </div>
             </div>
 
-            {/* Side-by-side telemetry snapshot and plan response */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#9FA6A1] light:text-[#58615C] block">
-                  Grounding Telemetry ({liveAqi.city})
-                </span>
-                <pre
-                  tabIndex={0}
-                  className="bg-[#141715] text-[#9FA6A1] p-4 rounded-2xl text-[11px] font-mono overflow-auto max-h-72 border border-[#2A2E2B]"
-                  aria-label="Telemetry Snapshot JSON"
-                >
-                  {JSON.stringify(liveAqi, null, 2)}
-                </pre>
-              </div>
-
-              <div className="space-y-1.5">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#9FA6A1] light:text-[#58615C] block">
-                  Action Plan Response (Zod-Validated)
-                </span>
-                <pre
-                  tabIndex={0}
-                  className="bg-[#141715] text-[#9FA6A1] p-4 rounded-2xl text-[11px] font-mono overflow-auto max-h-72 border border-[#2A2E2B]"
-                  aria-label="Plan Response JSON"
-                >
-                  {JSON.stringify(plan, null, 2)}
-                </pre>
-              </div>
+            {/* JSON Code View */}
+            <div className="space-y-1.5">
+              <label
+                htmlFor="json-payload-view"
+                className="text-xs font-mono font-bold uppercase tracking-wider text-[#9FA6A1] light:text-[#58615C] block"
+              >
+                Raw Model JSON Output
+              </label>
+              <pre
+                id="json-payload-view"
+                tabIndex={0}
+                className="p-4 bg-[#141715] light:bg-slate-900 border border-[#2A2E2B] rounded-2xl text-xs font-mono text-[#99D977] overflow-x-auto max-h-80 overflow-y-auto focus:outline-none focus:ring-1 focus:ring-[#99D977]"
+              >
+                <code>{JSON.stringify(plan, null, 2)}</code>
+              </pre>
             </div>
           </div>
         )}

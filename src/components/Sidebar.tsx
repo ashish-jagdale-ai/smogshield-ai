@@ -19,6 +19,10 @@ interface SidebarProps {
   activeSection?: string;
 }
 
+/**
+ * Minimalist dark Nixtio-inspired navigation sidebar.
+ * Displays brand identity, quick status telemetry card, and navigation links.
+ */
 export const Sidebar: React.FC<SidebarProps> = ({ liveAqi, onReset }) => {
   return (
     <aside

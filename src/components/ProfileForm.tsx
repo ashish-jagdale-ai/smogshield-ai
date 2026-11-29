@@ -19,6 +19,8 @@ import type {
   UserProfileInput,
 } from '../types/smog';
 
+export const QUICK_CITIES = ['Delhi', 'Pune', 'Mumbai'] as const;
+
 interface ProfileFormProps {
   profile: UserProfileInput;
   onProfileChange: (updater: (prev: UserProfileInput) => UserProfileInput) => void;
@@ -30,6 +32,10 @@ interface ProfileFormProps {
   hasLiveAqi: boolean;
 }
 
+/**
+ * Empty-by-default household demographic, commute, and building envelope profiler.
+ * Features quick-pick city chips, explicit label bindings, and accessible error banners.
+ */
 export const ProfileForm: React.FC<ProfileFormProps> = ({
   profile,
   onProfileChange,
@@ -40,8 +46,6 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
   planError,
   hasLiveAqi,
 }) => {
-  const quickCities = ['Delhi', 'Pune', 'Mumbai'];
-
   const handleChipClick = (city: string) => {
     onProfileChange((prev) => ({ ...prev, city }));
   };
@@ -98,7 +102,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
             {/* Quick Helper Chips */}
             <div className="flex items-center gap-1.5 pt-0.5" id="city-chips-desc">
               <span className="text-[10px] text-[#58615C] font-mono uppercase">Try:</span>
-              {quickCities.map((c) => (
+              {QUICK_CITIES.map((c) => (
                 <button
                   key={c}
                   type="button"

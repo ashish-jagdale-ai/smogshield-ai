@@ -7,6 +7,9 @@ interface TopBarProps {
   onToggleTheme: () => void;
 }
 
+/**
+ * Top contextual breadcrumbs bar and interactive theme switch (Dark default / Light persisted).
+ */
 export const TopBar: React.FC<TopBarProps> = ({ city, theme, onToggleTheme }) => {
   return (
     <>

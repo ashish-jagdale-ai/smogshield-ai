@@ -1,12 +1,23 @@
 import React, { useState } from 'react';
 import { BarChart3, Info, ShieldCheck } from 'lucide-react';
 import type { LiveAirQualityData } from '../types/smog';
+import { formatHour } from '../utils/aqiMath';
+
+export const CHART_WIDTH = 800;
+export const CHART_HEIGHT = 200;
+export const PADDING_X = 40;
+export const PADDING_Y = 30;
+export const HEADROOM_MULTIPLIER = 1.15; // 15% chart ceiling headroom
 
 interface SmogForecastChartProps {
   data: LiveAirQualityData;
   exposureReductionPct: number;
 }
 
+/**
+ * 24-hour comparative diurnal aerosol forecast chart in Nixtio "Nafas" Sage-Mist styling.
+ * Plots ambient outdoor PM2.5 curve alongside projected indoor/mitigated exposure.
+ */
 export const SmogForecastChart: React.FC<SmogForecastChartProps> = ({
   data,
   exposureReductionPct,
@@ -15,38 +26,24 @@ export const SmogForecastChart: React.FC<SmogForecastChartProps> = ({
 
   const hourly = data.hourly.slice(0, 24);
   const pm25Values = hourly.map((h) => h.pm25);
-  const maxVal = Math.max(10, ...pm25Values) * 1.15; // 15% headroom
+  const maxVal = Math.max(10, ...pm25Values) * HEADROOM_MULTIPLIER;
 
-  const formatHour = (iso: string) => {
-    try {
-      const d = new Date(iso);
-      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    } catch {
-      return iso;
-    }
-  };
-
-  // SVG dimensions
-  const width = 800;
-  const height = 200;
-  const paddingX = 40;
-  const paddingY = 30;
-  const chartW = width - paddingX * 2;
-  const chartH = height - paddingY * 2;
+  const chartW = CHART_WIDTH - PADDING_X * 2;
+  const chartH = CHART_HEIGHT - PADDING_Y * 2;
 
   // Compute coordinates for outdoor curve and protected curve
   const pointsOutdoor: { x: number; y: number; val: number; time: string }[] = hourly.map(
     (h, idx) => {
-      const x = paddingX + (idx / Math.max(1, hourly.length - 1)) * chartW;
-      const y = height - paddingY - (h.pm25 / maxVal) * chartH;
+      const x = PADDING_X + (idx / Math.max(1, hourly.length - 1)) * chartW;
+      const y = CHART_HEIGHT - PADDING_Y - (h.pm25 / maxVal) * chartH;
       return { x, y, val: h.pm25, time: h.time };
     }
   );
 
   const pointsProtected: { x: number; y: number; val: number }[] = hourly.map((h, idx) => {
     const protectedVal = Math.round(h.pm25 * (1 - exposureReductionPct / 100) * 10) / 10;
-    const x = paddingX + (idx / Math.max(1, hourly.length - 1)) * chartW;
-    const y = height - paddingY - (protectedVal / maxVal) * chartH;
+    const x = PADDING_X + (idx / Math.max(1, hourly.length - 1)) * chartW;
+    const y = CHART_HEIGHT - PADDING_Y - (protectedVal / maxVal) * chartH;
     return { x, y, val: protectedVal };
   });
 
@@ -94,7 +91,7 @@ export const SmogForecastChart: React.FC<SmogForecastChartProps> = ({
       {/* SVG Interactive Canvas */}
       <div className="relative w-full overflow-hidden">
         <svg
-          viewBox={`0 0 ${width} ${height}`}
+          viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
           className="w-full h-auto overflow-visible select-none"
           role="img"
           aria-label={`24-hour PM2.5 comparison chart for ${data.city}. Shows ambient outdoor levels peaking at ${Math.round(
@@ -103,19 +100,19 @@ export const SmogForecastChart: React.FC<SmogForecastChartProps> = ({
         >
           {/* Subtle grid lines */}
           <line
-            x1={paddingX}
-            y1={paddingY}
-            x2={width - paddingX}
-            y2={paddingY}
+            x1={PADDING_X}
+            y1={PADDING_Y}
+            x2={CHART_WIDTH - PADDING_X}
+            y2={PADDING_Y}
             stroke="#141715"
             strokeOpacity="0.15"
             strokeDasharray="4 4"
           />
           <line
-            x1={paddingX}
-            y1={height - paddingY}
-            x2={width - paddingX}
-            y2={height - paddingY}
+            x1={PADDING_X}
+            y1={CHART_HEIGHT - PADDING_Y}
+            x2={CHART_WIDTH - PADDING_X}
+            y2={CHART_HEIGHT - PADDING_Y}
             stroke="#141715"
             strokeOpacity="0.25"
           />
@@ -141,7 +138,7 @@ export const SmogForecastChart: React.FC<SmogForecastChartProps> = ({
                   x={p.x - barW / 3}
                   y={p.y}
                   width={barW * 0.66}
-                  height={height - paddingY - p.y}
+                  height={CHART_HEIGHT - PADDING_Y - p.y}
                   fill="#141715"
                   fillOpacity={isHovered ? 0.25 : 0.08}
                   rx="3"

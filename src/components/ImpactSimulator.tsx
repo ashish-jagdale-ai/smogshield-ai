@@ -1,171 +1,174 @@
-import React, { useMemo } from 'react';
-import {
-  Calculator,
-  CheckSquare,
-  Flame,
-  Info,
-  Leaf,
-  ShieldCheck,
-  Square,
-  TreePine,
-} from 'lucide-react';
+import React from 'react';
+import { CheckCircle2, RotateCcw, ShieldCheck, Sparkles, TreePine, Zap } from 'lucide-react';
 import type { ActionRecommendation } from '../types/smog';
 import { calculateSelectedImpact } from '../utils/impactCalculator';
 
 interface ImpactSimulatorProps {
   recommendations: ActionRecommendation[];
   selectedActionIds: Set<string>;
+  onToggleAction: (id: string) => void;
   onSelectAll: () => void;
   onClearSelection: () => void;
 }
 
+/**
+ * Interactive direct impact simulator component.
+ * Allows interactive toggling of interventions with real-time recalculation of personal and communal benefits.
+ */
 export const ImpactSimulator: React.FC<ImpactSimulatorProps> = ({
   recommendations,
   selectedActionIds,
+  onToggleAction,
   onSelectAll,
   onClearSelection,
 }) => {
-  const impact = useMemo(() => {
-    return calculateSelectedImpact(recommendations, selectedActionIds);
-  }, [recommendations, selectedActionIds]);
-
+  const impact = calculateSelectedImpact(recommendations, selectedActionIds);
   const selectedCount = selectedActionIds.size;
   const totalCount = recommendations.length;
 
   return (
     <section
-      aria-labelledby="simulator-heading"
+      aria-labelledby="impact-simulator-heading"
       className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-sm space-y-6"
     >
       {/* Header and Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-100 pb-4">
-        <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-lg bg-emerald-50 text-emerald-700">
-            <Calculator className="w-5 h-5" aria-hidden="true" />
-          </div>
-          <div>
-            <h2 id="simulator-heading" className="text-xl font-bold text-slate-900">
-              Interactive Direct Impact Simulator
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-5 h-5 text-emerald-600" aria-hidden="true" />
+            <h2 id="impact-simulator-heading" className="text-xl font-bold text-slate-900">
+              Direct Impact Simulator
             </h2>
-            <p className="text-xs text-slate-500 font-medium">
-              Live scientific calculation of aggregate air emissions and particulate exposure reduction
-            </p>
           </div>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Select personal interventions to calculate real-time cumulative PM2.5 exposure and CO₂ mitigation.
+          </p>
         </div>
 
-        {/* Selection toggles */}
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onSelectAll}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer"
-            aria-label="Select all 9 recommendations"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/80 rounded-lg transition cursor-pointer"
+            aria-label="Select all recommended actions"
           >
-            <CheckSquare className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
-            <span>Select All ({totalCount})</span>
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+            <span>Select All</span>
           </button>
           <button
             type="button"
             onClick={onClearSelection}
-            disabled={selectedCount === 0}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 disabled:text-slate-400 bg-slate-100 hover:bg-slate-200 disabled:bg-slate-50 rounded-lg transition cursor-pointer"
-            aria-label="Clear all selected recommendations"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/80 rounded-lg transition cursor-pointer"
+            aria-label="Clear all selections"
           >
-            <Square className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
-            <span>Clear ({selectedCount})</span>
+            <RotateCcw className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+            <span>Clear</span>
           </button>
         </div>
       </div>
 
-      {/* Screen Reader Live Region */}
-      <div className="sr-only" aria-live="polite">
-        {selectedCount === 0
-          ? 'No actions currently selected in impact simulator.'
-          : `${selectedCount} actions selected. Estimated daily carbon dioxide avoided: ${impact.dailyCo2SavedKg} kilograms. Personal fine particulate exposure cut: ${impact.combinedPm25ExposureReductionPct} percent. Annual tree equivalent: ${impact.equivalentTreesPerYear} trees.`}
-      </div>
-
-      {/* 4 Primary Metric Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Daily CO2 Avoided */}
-        <div className="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-4 flex flex-col justify-between space-y-2">
-          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-emerald-800">
-            <span>Daily CO₂ Avoided</span>
-            <Leaf className="w-4 h-4 text-emerald-600" aria-hidden="true" />
+      {/* Aggregate Scorecards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {/* Exposure Reduction */}
+        <div className="p-4 rounded-xl bg-emerald-50/80 border border-emerald-200/80">
+          <div className="flex items-center justify-between text-xs font-semibold text-emerald-900">
+            <span className="uppercase tracking-wider">PM2.5 Exposure Cut</span>
+            <Sparkles className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
           </div>
-          <div>
-            <span className="text-3xl font-extrabold text-emerald-950">
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="text-3xl sm:text-4xl font-extrabold text-emerald-950">
+              -{impact.combinedPm25ExposureReductionPct}%
+            </span>
+          </div>
+          <p className="text-[11px] text-emerald-800 mt-1">
+            Diminishing multiplicative model (capped at 85% physical envelope limit).
+          </p>
+        </div>
+
+        {/* Daily CO2 Saved */}
+        <div className="p-4 rounded-xl bg-blue-50/80 border border-blue-200/80">
+          <div className="flex items-center justify-between text-xs font-semibold text-blue-900">
+            <span className="uppercase tracking-wider">CO₂ Mitigated</span>
+            <Zap className="w-3.5 h-3.5 text-blue-600" aria-hidden="true" />
+          </div>
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="text-3xl sm:text-4xl font-extrabold text-blue-950">
               {impact.dailyCo2SavedKg}
             </span>
-            <span className="text-xs font-bold text-emerald-700 ml-1.5">kg / day</span>
+            <span className="text-xs font-semibold text-blue-700">kg/day</span>
           </div>
-          <p className="text-[11px] text-emerald-800 font-medium">
-            Tailpipe & combustion emissions removed
+          <p className="text-[11px] text-blue-800 mt-1">
+            ~{impact.monthlyCo2SavedKg} kg projected per month from daily commute and heating swaps.
           </p>
         </div>
 
-        {/* Monthly CO2 Avoided */}
-        <div className="bg-teal-50/60 border border-teal-200 rounded-2xl p-4 flex flex-col justify-between space-y-2">
-          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-teal-800">
-            <span>Monthly CO₂ Avoided</span>
-            <Flame className="w-4 h-4 text-teal-600" aria-hidden="true" />
+        {/* Annual Trees */}
+        <div className="p-4 rounded-xl bg-amber-50/80 border border-amber-200/80">
+          <div className="flex items-center justify-between text-xs font-semibold text-amber-900">
+            <span className="uppercase tracking-wider">Tree Absorption Eq.</span>
+            <TreePine className="w-3.5 h-3.5 text-amber-600" aria-hidden="true" />
           </div>
-          <div>
-            <span className="text-3xl font-extrabold text-teal-950">
-              {impact.monthlyCo2SavedKg}
-            </span>
-            <span className="text-xs font-bold text-teal-700 ml-1.5">kg / month</span>
-          </div>
-          <p className="text-[11px] text-teal-800 font-medium">
-            30-day cumulative household footprint reduction
-          </p>
-        </div>
-
-        {/* Personal PM2.5 Exposure Cut */}
-        <div className="bg-indigo-50/60 border border-indigo-200 rounded-2xl p-4 flex flex-col justify-between space-y-2">
-          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-indigo-900">
-            <span>PM2.5 Exposure Cut</span>
-            <ShieldCheck className="w-4 h-4 text-indigo-600" aria-hidden="true" />
-          </div>
-          <div>
-            <span className="text-3xl font-extrabold text-indigo-950">
-              {impact.combinedPm25ExposureReductionPct}%
-            </span>
-          </div>
-          <p className="text-[11px] text-indigo-800 font-medium">
-            Multiplicative diminishing returns (capped at 85%)
-          </p>
-        </div>
-
-        {/* Tree Equivalent */}
-        <div className="bg-amber-50/60 border border-amber-200 rounded-2xl p-4 flex flex-col justify-between space-y-2">
-          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-amber-900">
-            <span>Annual Tree Eq.</span>
-            <TreePine className="w-4 h-4 text-amber-700" aria-hidden="true" />
-          </div>
-          <div>
-            <span className="text-3xl font-extrabold text-amber-950">
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="text-3xl sm:text-4xl font-extrabold text-amber-950">
               {impact.equivalentTreesPerYear}
             </span>
-            <span className="text-xs font-bold text-amber-800 ml-1.5">trees / yr</span>
+            <span className="text-xs font-semibold text-amber-700">trees/yr</span>
           </div>
-          <p className="text-[11px] text-amber-800 font-medium">
-            1 urban tree absorbs ~21.77 kg CO₂/year
+          <p className="text-[11px] text-amber-800 mt-1">
+            Equivalent mature urban trees absorbing 21.77 kg CO₂ each annually.
           </p>
         </div>
       </div>
 
-      {/* Transparent Scientific Methodology Note */}
-      <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-start gap-3">
-        <Info className="w-4 h-4 text-slate-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
-        <div className="space-y-1">
-          <span className="font-bold text-slate-800 block">
-            Scientific Exposure Formula & Methodology:
+      {/* Interactive Checkbox List */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between text-xs font-semibold text-slate-700 pb-1">
+          <span>Active Commitments</span>
+          <span className="text-slate-500 font-normal">
+            {selectedCount} of {totalCount} selected
           </span>
-          <p className="leading-relaxed">
-            Personal exposure does not sum linearly. SmogShield applies a multiplicative diminishing-returns
-            formula: <code className="bg-slate-200 px-1 py-0.5 rounded text-slate-900 font-mono">1 - ∏(1 - r_i)</code> capped
-            strictly at 85% to reflect inevitable building infiltration and outdoor ambient boundary conditions.
-          </p>
+        </div>
+
+        <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+          {recommendations.map((rec) => {
+            const isChecked = selectedActionIds.has(rec.id);
+            return (
+              <div
+                key={rec.id}
+                className={`flex items-start gap-3 p-3 rounded-xl border transition cursor-pointer ${
+                  isChecked
+                    ? 'bg-emerald-50/50 border-emerald-300 shadow-2xs'
+                    : 'bg-slate-50/60 border-slate-200/80 hover:bg-slate-100/70'
+                }`}
+                onClick={() => onToggleAction(rec.id)}
+              >
+                <input
+                  type="checkbox"
+                  id={`sim-${rec.id}`}
+                  checked={isChecked}
+                  onChange={() => onToggleAction(rec.id)}
+                  onClick={(e) => e.stopPropagation()}
+                  className="mt-1 w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 cursor-pointer"
+                  aria-label={`Toggle commitment for ${rec.title}`}
+                />
+                <label
+                  htmlFor={`sim-${rec.id}`}
+                  className="flex-1 text-xs cursor-pointer select-none space-y-0.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-900">{rec.title}</span>
+                    <div className="flex items-center gap-2 text-[11px] font-mono font-medium">
+                      <span className="text-emerald-700">-{rec.estimatedPm25ReductionPct}% PM2.5</span>
+                      {rec.estimatedCo2SavedKgPerDay > 0 && (
+                        <span className="text-blue-700">+{rec.estimatedCo2SavedKgPerDay} kg CO₂</span>
+                      )}
+                    </div>
+                  </div>
+                  <p className="text-slate-600 line-clamp-1">{rec.actionStep}</p>
+                </label>
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>

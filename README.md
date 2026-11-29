@@ -4,7 +4,7 @@
 > *A GenAI-driven atmospheric health and mitigation platform for families and vulnerable communities navigating winter smog inversions.*
 
 [![Live Deployed URL](https://img.shields.io/badge/Deployed%20App-Vercel-black?style=for-the-badge&logo=vercel)](https://smogshield-ai-brown.vercel.app/)
-[![Demo Video](https://img.shields.io/badge/Demo%20Video-Google%20Drive-blue?style=for-the-badge&logo=googledrive)](https://drive.google.com/file/d/18EPa7-Nxev-LWIgAHIAjKcEUjF_Kwl_2/view?usp=sharing)
+[![Demo Video](https://img.shields.io/badge/Demo%20Video-YouTube-red?style=for-the-badge&logo=youtube)](https://www.youtube.com/watch?v=sffzh5JPOA8)
 [![Tests Passing](https://img.shields.io/badge/Tests-32%20Passed-99D977?style=for-the-badge&logo=vitest&logoColor=0B0D0C)](https://github.com/ashish-jagdale-ai/smogshield-ai)
 [![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/ashish-jagdale-ai/smogshield-ai)
 [![WCAG AAA Contrast](https://img.shields.io/badge/Accessibility-WCAG%202.1%20AAA-7A3E9D?style=for-the-badge&logo=w3c)](https://www.w3.org/WAI/standards-guidelines/wcag/)

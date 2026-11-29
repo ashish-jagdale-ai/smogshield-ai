@@ -12,7 +12,7 @@ import type { LiveAirQualityData, SmogActionPlanResponse, UserProfileInput } fro
 import { sanitizeCityInput } from './utils/aqiMath';
 import { calculateSelectedImpact } from './utils/impactCalculator';
 
-const INITIAL_PROFILE: UserProfileInput = {
+export const INITIAL_PROFILE: UserProfileInput = {
   city: '',
   householdType: 'family_with_kids',
   commuteMode: 'public_transit',
@@ -20,6 +20,12 @@ const INITIAL_PROFILE: UserProfileInput = {
   homeSetup: 'hepa_purifier',
 };
 
+/**
+ * Root Application Component for SmogShield AI.
+ * Orchestrates the 2-step automated pipeline:
+ * Step 1: Fetches live air quality and 24h inversion forecast from Open-Meteo.
+ * Step 2: Generates a personalized 9-point mitigation plan via serverless Gemini 3.8 Flash.
+ */
 export default function App(): React.ReactElement {
   const [profile, setProfile] = useState<UserProfileInput>(INITIAL_PROFILE);
   const [liveAqi, setLiveAqi] = useState<LiveAirQualityData | null>(null);

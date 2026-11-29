@@ -8,7 +8,7 @@ import {
   TreePine,
 } from 'lucide-react';
 import type { ActionRecommendation, LiveAirQualityData } from '../types/smog';
-import { classifyAqi } from '../utils/aqiMath';
+import { classifyAqi, formatHour } from '../utils/aqiMath';
 import { calculateSelectedImpact } from '../utils/impactCalculator';
 
 interface KpiBentoRowProps {
@@ -19,6 +19,12 @@ interface KpiBentoRowProps {
   onClearSelection?: () => void;
 }
 
+/**
+ * 3-Card Integrated Bento Row in the Nixtio "Nafas" style.
+ * Card 1: Live ambient telemetry, US AQI severity pill, and coarse pollutants.
+ * Card 2: 3-hour sliding safest outdoor window and nocturnal inversion peak.
+ * Card 3: Interactive direct impact calculator reflecting active mitigation choices.
+ */
 export const KpiBentoRow: React.FC<KpiBentoRowProps> = ({
   data,
   recommendations = [],
@@ -27,15 +33,6 @@ export const KpiBentoRow: React.FC<KpiBentoRowProps> = ({
   onClearSelection,
 }) => {
   const classification = classifyAqi(data.currentAqi);
-
-  const formatHour = (isoString: string) => {
-    try {
-      const d = new Date(isoString);
-      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    } catch {
-      return isoString;
-    }
-  };
 
   const impact = useMemo(() => {
     return calculateSelectedImpact(recommendations, selectedActionIds);
@@ -125,11 +122,11 @@ export const KpiBentoRow: React.FC<KpiBentoRowProps> = ({
               </span>
             </div>
             <span className="text-[10px] font-semibold opacity-80 leading-none">
-              Run errands & air space
+              Optimal outdoor movement
             </span>
           </div>
 
-          {/* Deep Purple Peak Smog Pill */}
+          {/* Deep Purple Peak Pill */}
           <div className="bg-[#7A3E9D] text-white rounded-2xl p-4 flex flex-col justify-between space-y-2 shadow-xs">
             <div className="flex items-center gap-1.5 text-[10px] font-mono font-extrabold uppercase">
               <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />

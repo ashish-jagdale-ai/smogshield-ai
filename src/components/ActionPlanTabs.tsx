@@ -10,6 +10,11 @@ import {
 } from 'lucide-react';
 import type { ActionCategory, ActionRecommendation, SmogActionPlanResponse } from '../types/smog';
 
+export const GAUGE_RADIUS = 16;
+export const GAUGE_STROKE_WIDTH = 3.5;
+export const MAX_CO2_GAUGE_VAL = 15;
+export const MAX_PM25_GAUGE_VAL = 60;
+
 interface ActionPlanTabsProps {
   plan: SmogActionPlanResponse;
   selectedActionIds: Set<string>;
@@ -31,6 +36,67 @@ const TABS: TabItem[] = [
   { id: 'all', label: 'All Actions', icon: Sparkles },
 ];
 
+interface RadialProgressRingProps {
+  fraction: number;
+  strokeColor: string;
+  label: string;
+  valueText: string;
+  valueColorClass: string;
+}
+
+/**
+ * Reusable SVG circular progress ring for PM2.5 and CO2 metrics.
+ */
+const RadialProgressRing: React.FC<RadialProgressRingProps> = ({
+  fraction,
+  strokeColor,
+  label,
+  valueText,
+  valueColorClass,
+}) => {
+  const circumference = 2 * Math.PI * GAUGE_RADIUS;
+  const clampedFraction = Math.max(0, Math.min(1, fraction));
+  const offset = circumference - clampedFraction * circumference;
+
+  return (
+    <div className="flex items-center gap-2.5">
+      <svg width="42" height="42" className="-rotate-90" aria-hidden="true">
+        <circle
+          cx="21"
+          cy="21"
+          r={GAUGE_RADIUS}
+          fill="none"
+          stroke="#2A2E2B"
+          strokeWidth={GAUGE_STROKE_WIDTH}
+        />
+        <circle
+          cx="21"
+          cy="21"
+          r={GAUGE_RADIUS}
+          fill="none"
+          stroke={strokeColor}
+          strokeWidth={GAUGE_STROKE_WIDTH}
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          strokeLinecap="round"
+        />
+      </svg>
+      <div>
+        <span className="text-[10px] font-mono uppercase text-[#58615C] block leading-none">
+          {label}
+        </span>
+        <strong className={`text-xs font-black ${valueColorClass}`}>
+          {valueText}
+        </strong>
+      </div>
+    </div>
+  );
+};
+
+/**
+ * 2-column Nixtio Bento Action Grid featuring 9 precision interventions.
+ * Fully keyboard-accessible WAI-ARIA tablist (ArrowLeft / ArrowRight navigation).
+ */
 export const ActionPlanTabs: React.FC<ActionPlanTabsProps> = ({
   plan,
   selectedActionIds,
@@ -167,13 +233,8 @@ export const ActionPlanTabs: React.FC<ActionPlanTabsProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           {filteredRecommendations.map((item: ActionRecommendation) => {
             const isChecked = selectedActionIds.has(item.id);
-
-            // Radial progress math for PM2.5 (r=16, circ=100.53)
-            const r = 16;
-            const circ = 2 * Math.PI * r;
-            const pmOffset = circ - (Math.min(60, item.estimatedPm25ReductionPct) / 60) * circ;
-            const co2Offset =
-              circ - (Math.min(15, item.estimatedCo2SavedKgPerDay) / 15) * circ;
+            const pmFraction = Math.min(MAX_PM25_GAUGE_VAL, item.estimatedPm25ReductionPct) / MAX_PM25_GAUGE_VAL;
+            const co2Fraction = Math.min(MAX_CO2_GAUGE_VAL, item.estimatedCo2SavedKgPerDay) / MAX_CO2_GAUGE_VAL;
 
             return (
               <div
@@ -225,71 +286,20 @@ export const ActionPlanTabs: React.FC<ActionPlanTabsProps> = ({
                 {/* Two Radial Ring Gauges + Direct Impact Box */}
                 <div className="space-y-3 pt-2">
                   <div className="flex items-center gap-6 p-3 rounded-2xl bg-[#141715] light:bg-white border border-[#2A2E2B] light:border-[#DDE3E0]">
-                    {/* Radial Ring 1: PM2.5 */}
-                    <div className="flex items-center gap-2.5">
-                      <svg width="42" height="42" className="-rotate-90" aria-hidden="true">
-                        <circle
-                          cx="21"
-                          cy="21"
-                          r={r}
-                          fill="none"
-                          stroke="#2A2E2B"
-                          strokeWidth="3.5"
-                        />
-                        <circle
-                          cx="21"
-                          cy="21"
-                          r={r}
-                          fill="none"
-                          stroke="#99D977"
-                          strokeWidth="3.5"
-                          strokeDasharray={circ}
-                          strokeDashoffset={pmOffset}
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                      <div>
-                        <span className="text-[10px] font-mono uppercase text-[#58615C] block leading-none">
-                          Inhalation Cut
-                        </span>
-                        <strong className="text-xs font-black text-[#99D977]">
-                          -{item.estimatedPm25ReductionPct}%
-                        </strong>
-                      </div>
-                    </div>
-
-                    {/* Radial Ring 2: CO2 */}
-                    <div className="flex items-center gap-2.5">
-                      <svg width="42" height="42" className="-rotate-90" aria-hidden="true">
-                        <circle
-                          cx="21"
-                          cy="21"
-                          r={r}
-                          fill="none"
-                          stroke="#2A2E2B"
-                          strokeWidth="3.5"
-                        />
-                        <circle
-                          cx="21"
-                          cy="21"
-                          r={r}
-                          fill="none"
-                          stroke="#7A3E9D"
-                          strokeWidth="3.5"
-                          strokeDasharray={circ}
-                          strokeDashoffset={co2Offset}
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                      <div>
-                        <span className="text-[10px] font-mono uppercase text-[#58615C] block leading-none">
-                          CO₂ Mitigated
-                        </span>
-                        <strong className="text-xs font-black text-white light:text-[#121614]">
-                          {item.estimatedCo2SavedKgPerDay} kg/d
-                        </strong>
-                      </div>
-                    </div>
+                    <RadialProgressRing
+                      fraction={pmFraction}
+                      strokeColor="#99D977"
+                      label="Inhalation Cut"
+                      valueText={`-${item.estimatedPm25ReductionPct}%`}
+                      valueColorClass="text-[#99D977]"
+                    />
+                    <RadialProgressRing
+                      fraction={co2Fraction}
+                      strokeColor="#7A3E9D"
+                      label="CO₂ Mitigated"
+                      valueText={`${item.estimatedCo2SavedKgPerDay} kg/d`}
+                      valueColorClass="text-white light:text-[#121614]"
+                    />
                   </div>
 
                   {/* Direct Impact — Why This Works Box */}
