@@ -190,22 +190,60 @@ Requirements for the Action Plan:
       required: ['summary', 'smogRiskReason', 'recommendations', 'communityTip'],
     };
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash',
-      contents: [
-        {
-          role: 'user',
-          parts: [{ text: systemPrompt }],
-        },
-      ],
-      config: {
-        responseMimeType: 'application/json',
-        responseSchema,
-        temperature: 0.3,
-      },
-    });
+    // Strict Gemini 3.x compliance: strip unsupported parameters (temperature, topP, topK, thinkingBudget)
+    const genConfig = {
+      responseMimeType: 'application/json',
+      responseSchema,
+    };
 
-    const responseText = response.text;
+    let responseText: string | undefined;
+    let actualModelUsed = 'gemini-3.8-flash';
+
+    try {
+      const primaryResponse = await ai.models.generateContent({
+        model: 'gemini-3.8-flash',
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: systemPrompt }],
+          },
+        ],
+        config: genConfig,
+      });
+      responseText = primaryResponse.text;
+    } catch (primaryErr: unknown) {
+      const errStr = primaryErr instanceof Error ? primaryErr.message : String(primaryErr);
+      const isTransient =
+        errStr.includes('503') ||
+        errStr.includes('429') ||
+        errStr.includes('UNAVAILABLE') ||
+        errStr.includes('RESOURCE_EXHAUSTED') ||
+        errStr.includes('overloaded');
+
+      if (isTransient) {
+        // Automatic fallback: wait 700ms and retry with gemini-3.5-flash-lite
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        try {
+          const fallbackResponse = await ai.models.generateContent({
+            model: 'gemini-3.5-flash-lite',
+            contents: [
+              {
+                role: 'user',
+                parts: [{ text: systemPrompt }],
+              },
+            ],
+            config: genConfig,
+          });
+          responseText = fallbackResponse.text;
+          actualModelUsed = 'gemini-3.5-flash-lite';
+        } catch {
+          throw new Error('AI advisor is temporarily busy—please retry in a few seconds.');
+        }
+      } else {
+        throw primaryErr;
+      }
+    }
+
     if (!responseText) {
       res.status(502).json({
         error: 'Model Generation Error',
@@ -247,7 +285,7 @@ Requirements for the Action Plan:
       recommendations,
       communityTip: String(rawJson.communityTip || ''),
       promptPreview,
-      modelUsed: 'gemini-3.8-flash',
+      modelUsed: actualModelUsed,
       generatedAt: new Date().toISOString(),
     };
 
@@ -256,10 +294,26 @@ Requirements for the Action Plan:
 
     res.status(200).json(validatedPlan);
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Unknown generation failure';
+    const rawMsg = err instanceof Error ? err.message : 'Unknown generation failure';
+    let cleanMessage = rawMsg;
+    if (
+      rawMsg.includes('503') ||
+      rawMsg.includes('429') ||
+      rawMsg.includes('UNAVAILABLE') ||
+      rawMsg.includes('busy')
+    ) {
+      cleanMessage = 'AI advisor is temporarily busy—please retry in a few seconds.';
+    } else if (
+      rawMsg.includes('API_KEY') ||
+      rawMsg.includes('apiKey') ||
+      rawMsg.includes('unregistered') ||
+      rawMsg.includes('PERMISSION_DENIED')
+    ) {
+      cleanMessage = 'Gemini API authentication issue. Please verify your GEMINI_API_KEY.';
+    }
     res.status(500).json({
       error: 'Plan Generation Failed',
-      message,
+      message: cleanMessage,
     });
   }
 }

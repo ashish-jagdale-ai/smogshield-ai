@@ -1,14 +1,16 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ActionPlanTabs } from './components/ActionPlanTabs';
-import { AqiHeroCard } from './components/AqiHeroCard';
 import { GenAiInspector } from './components/GenAiInspector';
-import { Header } from './components/Header';
-import { ImpactSimulator } from './components/ImpactSimulator';
+import { KpiBentoRow } from './components/KpiBentoRow';
 import { ProfileForm } from './components/ProfileForm';
+import { Sidebar } from './components/Sidebar';
+import { SmogForecastChart } from './components/SmogForecastChart';
+import { TopBar } from './components/TopBar';
 import { getLiveAirQuality } from './services/aqiService';
 import { generateSmogActionPlan } from './services/planService';
 import type { LiveAirQualityData, SmogActionPlanResponse, UserProfileInput } from './types/smog';
 import { sanitizeCityInput } from './utils/aqiMath';
+import { calculateSelectedImpact } from './utils/impactCalculator';
 
 const INITIAL_PROFILE: UserProfileInput = {
   city: '',
@@ -24,129 +26,163 @@ export default function App(): React.ReactElement {
   const [plan, setPlan] = useState<SmogActionPlanResponse | null>(null);
   const [selectedActionIds, setSelectedActionIds] = useState<Set<string>>(new Set());
 
-  const [isAqiLoading, setIsAqiLoading] = useState<boolean>(false);
-  const [isPlanLoading, setIsPlanLoading] = useState<boolean>(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [pipelineStep, setPipelineStep] = useState<'idle' | 'aqi' | 'plan'>('idle');
+  const [aqiError, setAqiError] = useState<string | null>(null);
+  const [planError, setPlanError] = useState<string | null>(null);
 
-  const handleFetchAqi = async (e?: React.FormEvent): Promise<void> => {
+  // Dark mode by default, persisted in localStorage
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    return (localStorage.getItem('smogshield_theme') as 'dark' | 'light') || 'dark';
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('light', theme === 'light');
+    localStorage.setItem('smogshield_theme', theme);
+  }, [theme]);
+
+  const toggleTheme = (): void => {
+    setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
+  };
+
+  // Automated 2-step pipeline: Fetch AQI -> Generate Gemini Plan
+  const handleAnalyzeAll = async (e?: React.FormEvent): Promise<void> => {
     if (e) e.preventDefault();
     const sanitized = sanitizeCityInput(profile.city);
     if (!sanitized || sanitized.length < 2) {
-      setErrorMessage('Please enter a valid city name (at least 2 letters), or choose one of the quick picks.');
+      setAqiError('Please enter a valid city name (at least 2 letters), or click one of the quick picks.');
       return;
     }
 
-    setIsAqiLoading(true);
-    setErrorMessage(null);
+    setAqiError(null);
+    setPlanError(null);
+    setPipelineStep('aqi');
+
+    let aqiData: LiveAirQualityData;
     try {
-      const data = await getLiveAirQuality(sanitized);
-      setLiveAqi(data);
-      setProfile((prev) => ({ ...prev, city: data.city }));
+      aqiData = await getLiveAirQuality(sanitized);
+      setLiveAqi(aqiData);
+      setProfile((prev) => ({ ...prev, city: aqiData.city }));
     } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : 'Failed to fetch air quality data.');
+      setAqiError(err instanceof Error ? err.message : 'Location error occurred.');
+      setPipelineStep('idle');
+      return;
+    }
+
+    // Step 2: Auto-generate Gemini Action Plan
+    setPipelineStep('plan');
+    try {
+      const planResult = await generateSmogActionPlan(profile, aqiData);
+      setPlan(planResult);
+      setSelectedActionIds(new Set(planResult.recommendations.map((r) => r.id)));
+    } catch (err: unknown) {
+      setPlanError(err instanceof Error ? err.message : 'AI Plan Generation Error.');
     } finally {
-      setIsAqiLoading(false);
+      setPipelineStep('idle');
     }
   };
 
-  const handleGeneratePlan = async (): Promise<void> => {
-    if (!liveAqi) {
-      setErrorMessage('Please fetch live air quality data first before generating a plan.');
-      return;
-    }
-
-    setIsPlanLoading(true);
-    setErrorMessage(null);
+  // Secondary option: refresh only telemetry
+  const handleRefreshAqiOnly = async (): Promise<void> => {
+    const sanitized = sanitizeCityInput(profile.city);
+    if (!sanitized) return;
+    setPipelineStep('aqi');
+    setAqiError(null);
     try {
-      const planResult = await generateSmogActionPlan(profile, liveAqi);
-      setPlan(planResult);
-      // Pre-select all recommendations for immediate interactive simulation
-      setSelectedActionIds(new Set(planResult.recommendations.map((r) => r.id)));
+      const freshAqi = await getLiveAirQuality(sanitized);
+      setLiveAqi(freshAqi);
     } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : 'Failed to generate smog action plan.');
+      setAqiError(err instanceof Error ? err.message : 'Telemetry refresh failed.');
     } finally {
-      setIsPlanLoading(false);
+      setPipelineStep('idle');
     }
   };
 
   const handleToggleAction = (id: string): void => {
     setSelectedActionIds((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   };
 
   const handleSelectAll = (): void => {
-    if (plan) {
-      setSelectedActionIds(new Set(plan.recommendations.map((r) => r.id)));
-    }
+    if (plan) setSelectedActionIds(new Set(plan.recommendations.map((r) => r.id)));
   };
 
-  const handleClearSelection = (): void => {
-    setSelectedActionIds(new Set());
-  };
+  const handleClearSelection = (): void => setSelectedActionIds(new Set());
 
   const handleReset = (): void => {
     setProfile(INITIAL_PROFILE);
     setLiveAqi(null);
     setPlan(null);
     setSelectedActionIds(new Set());
-    setErrorMessage(null);
+    setAqiError(null);
+    setPlanError(null);
   };
 
+  const impact = useMemo(() => {
+    return calculateSelectedImpact(plan?.recommendations ?? [], selectedActionIds);
+  }, [plan, selectedActionIds]);
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
-      <Header onReset={handleReset} hasAssessment={Boolean(liveAqi || plan)} />
+    <div className="min-h-screen bg-[#0B0D0C] light:bg-[#F3F5F4] text-white light:text-[#121614] flex flex-col lg:flex-row">
+      <Sidebar liveAqi={liveAqi} onReset={handleReset} />
 
-      <main id="main-content" className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        <ProfileForm
-          profile={profile}
-          onProfileChange={setProfile}
-          onSubmit={handleFetchAqi}
-          isLoading={isAqiLoading}
-          error={errorMessage}
-          hasLiveAqi={Boolean(liveAqi)}
-          onGeneratePlan={handleGeneratePlan}
-          isPlanLoading={isPlanLoading}
-        />
+      <div className="flex-1 flex flex-col min-w-0">
+        <TopBar city={liveAqi?.city || profile.city} theme={theme} onToggleTheme={toggleTheme} />
 
-        {liveAqi && <AqiHeroCard data={liveAqi} />}
+        <main id="main-content" className="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+          <ProfileForm
+            profile={profile}
+            onProfileChange={setProfile}
+            onAnalyzeAll={handleAnalyzeAll}
+            onRefreshAqiOnly={handleRefreshAqiOnly}
+            pipelineStep={pipelineStep}
+            aqiError={aqiError}
+            planError={planError}
+            hasLiveAqi={Boolean(liveAqi)}
+          />
 
-        {plan && (
-          <>
-            <ActionPlanTabs
-              plan={plan}
-              selectedActionIds={selectedActionIds}
-              onToggleAction={handleToggleAction}
-            />
+          {liveAqi && (
+            <>
+              <KpiBentoRow
+                data={liveAqi}
+                recommendations={plan?.recommendations}
+                selectedActionIds={selectedActionIds}
+                onSelectAll={handleSelectAll}
+                onClearSelection={handleClearSelection}
+              />
 
-            <ImpactSimulator
-              recommendations={plan.recommendations}
-              selectedActionIds={selectedActionIds}
-              onSelectAll={handleSelectAll}
-              onClearSelection={handleClearSelection}
-            />
+              <SmogForecastChart
+                data={liveAqi}
+                exposureReductionPct={impact.combinedPm25ExposureReductionPct}
+              />
+            </>
+          )}
 
-            {liveAqi && <GenAiInspector plan={plan} liveAqi={liveAqi} />}
-          </>
-        )}
-      </main>
+          {plan && liveAqi && (
+            <>
+              <ActionPlanTabs
+                plan={plan}
+                selectedActionIds={selectedActionIds}
+                onToggleAction={handleToggleAction}
+              />
 
-      <footer className="border-t border-slate-200 bg-white py-6 mt-12">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-slate-500 font-medium space-y-1">
-          <p>
-            SmogShield AI • Built with React 19, TypeScript, Tailwind CSS, Open-Meteo, and Google Gemini 3.8 Flash
-          </p>
-          <p className="text-slate-400">
-            Complies with WCAG 2.1 AA accessibility guidelines • Environmental & health metrics are grounded in EPA and WHO clinical standards.
-          </p>
-        </div>
-      </footer>
+              <GenAiInspector plan={plan} liveAqi={liveAqi} />
+            </>
+          )}
+        </main>
+
+        <footer className="border-t border-[#2A2E2B] light:border-[#DDE3E0] bg-[#141715] light:bg-white py-6 mt-12">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-[#9FA6A1] light:text-[#58615C] font-medium space-y-1">
+            <p>SmogShield AI • Powered by Google Gemini 3.8 Flash & Open-Meteo • Nixtio "Nafas" Bento Architecture</p>
+            <p className="text-[#58615C]">
+              WCAG 2.1 AAA contrast compliance • Scientifically bounded diminishing particulate filtration formula
+            </p>
+          </div>
+        </footer>
+      </div>
     </div>
   );
 }

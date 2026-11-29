@@ -3,51 +3,82 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: light;
+  --canvas-bg: #0B0D0C;
+  --card-bg: #1A1D1B;
+  --card-border: #2A2E2B;
+  --text-primary: #FFFFFF;
+  --text-secondary: #9FA6A1;
+  --accent-lime: #99D977;
+  --accent-lime-text: #0B0D0C;
+  --accent-purple: #7A3E9D;
+  --sagemist-bg: #BCC8C1;
+  --sagemist-text: #141715;
+}
+
+html.light {
+  --canvas-bg: #F3F5F4;
+  --card-bg: #FFFFFF;
+  --card-border: #DDE3E0;
+  --text-primary: #121614;
+  --text-secondary: #58615C;
+  --accent-lime: #99D977;
+  --accent-lime-text: #0B0D0C;
+  --accent-purple: #7A3E9D;
+  --sagemist-bg: #E4ECE7;
+  --sagemist-text: #141715;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: var(--canvas-bg);
+  color: var(--text-primary);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-/* WCAG AA Focus Visibility */
+/* WCAG AAA Focus Outlines */
 *:focus-visible {
-  outline: 2px solid #059669 !important;
+  outline: 2px solid #99D977 !important;
   outline-offset: 2px !important;
 }
 
 /* Accessible Skip-to-Content Link */
 .skip-link {
   position: absolute;
-  top: -40px;
+  top: -60px;
   left: 1rem;
-  background: #0f172a;
-  color: #ffffff;
+  background: #99D977;
+  color: #0B0D0C;
   padding: 0.5rem 1rem;
   z-index: 100;
-  border-radius: 0.375rem;
-  font-weight: 600;
+  border-radius: 9999px;
+  font-weight: 700;
   font-size: 0.875rem;
   transition: top 0.15s ease-in-out;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
 }
 
 .skip-link:focus {
   top: 1rem;
 }
 
+/* Smooth Scrolling */
+html {
+  scroll-behavior: smooth;
+}
+
 /* Respect user preference for reduced motion */
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
   }
 }

@@ -6,7 +6,7 @@ import {
   Home,
   Loader2,
   MapPin,
-  Search,
+  RefreshCw,
   Sparkles,
   Users,
   Wind,
@@ -22,23 +22,23 @@ import type {
 interface ProfileFormProps {
   profile: UserProfileInput;
   onProfileChange: (updater: (prev: UserProfileInput) => UserProfileInput) => void;
-  onSubmit: (e?: React.FormEvent) => void;
-  isLoading: boolean;
-  error: string | null;
+  onAnalyzeAll: (e?: React.FormEvent) => void;
+  onRefreshAqiOnly: () => void;
+  pipelineStep: 'idle' | 'aqi' | 'plan';
+  aqiError: string | null;
+  planError: string | null;
   hasLiveAqi: boolean;
-  onGeneratePlan: () => void;
-  isPlanLoading: boolean;
 }
 
 export const ProfileForm: React.FC<ProfileFormProps> = ({
   profile,
   onProfileChange,
-  onSubmit,
-  isLoading,
-  error,
+  onAnalyzeAll,
+  onRefreshAqiOnly,
+  pipelineStep,
+  aqiError,
+  planError,
   hasLiveAqi,
-  onGeneratePlan,
-  isPlanLoading,
 }) => {
   const quickCities = ['Delhi', 'Pune', 'Mumbai'];
 
@@ -46,62 +46,64 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
     onProfileChange((prev) => ({ ...prev, city }));
   };
 
+  const isWorking = pipelineStep !== 'idle';
+
   return (
     <section
+      id="section-profile"
       aria-labelledby="form-heading"
-      className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-sm space-y-6"
+      className="bg-[#1A1D1B] light:bg-white border border-[#2A2E2B] light:border-[#DDE3E0] rounded-[24px] p-6 shadow-sm space-y-6"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[#2A2E2B] light:border-[#DDE3E0] pb-4">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-lg bg-emerald-50 text-emerald-700">
-            <Users className="w-5 h-5" aria-hidden="true" />
+          <div className="p-2 rounded-xl bg-[#99D977]/10 text-[#99D977] light:text-emerald-800">
+            <Users className="w-5 h-5 stroke-[2.5]" aria-hidden="true" />
           </div>
           <div>
-            <h2 id="form-heading" className="text-lg font-bold text-slate-900">
-              Household Assessment & Live Context
+            <h2 id="form-heading" className="text-lg font-bold text-white light:text-[#121614]">
+              Household Profiler & Exposure Parameters
             </h2>
-            <p className="text-xs text-slate-500">
-              Enter your city and living dynamics to calculate hyper-local smog vulnerability.
+            <p className="text-xs text-[#9FA6A1] light:text-[#58615C]">
+              Configure your micro-location and lifestyle to ground real-time aerosol modeling.
             </p>
           </div>
         </div>
-        <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 self-start sm:self-auto">
-          Step 1: Input Parameters
+        <span className="text-[11px] font-mono font-bold px-2.5 py-1 rounded-full bg-[#0B0D0C] light:bg-[#F3F5F4] text-[#99D977] light:text-emerald-800 border border-[#2A2E2B] light:border-[#DDE3E0] self-start sm:self-auto">
+          Assessment Config
         </span>
       </div>
 
-      <form onSubmit={onSubmit} className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-5">
+      <form onSubmit={onAnalyzeAll} className="space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
           {/* 1. City Input */}
-          <div className="space-y-2 lg:col-span-1">
+          <div className="space-y-1.5 lg:col-span-1">
             <label
               htmlFor="profile-city"
-              className="text-xs font-semibold text-slate-800 flex items-center gap-1.5"
+              className="text-xs font-bold text-white light:text-[#121614] flex items-center gap-1.5"
             >
-              <MapPin className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
-              Target City <span className="text-red-500" aria-hidden="true">*</span>
+              <MapPin className="w-3.5 h-3.5 text-[#99D977]" aria-hidden="true" />
+              Target City <span className="text-[#99D977]" aria-hidden="true">*</span>
             </label>
             <input
               id="profile-city"
               type="text"
-              required
               value={profile.city}
               onChange={(e) =>
                 onProfileChange((prev) => ({ ...prev, city: e.target.value }))
               }
               placeholder="e.g., Delhi, Pune, Lahore"
-              className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 transition placeholder:text-slate-400 font-medium"
+              className="w-full bg-[#0B0D0C] light:bg-[#F3F5F4] border border-[#2A2E2B] light:border-[#DDE3E0] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white light:text-[#121614] focus:outline-none focus:ring-2 focus:ring-[#99D977] font-medium placeholder:text-[#58615C]"
               aria-describedby="city-chips-desc"
             />
-            {/* Helper Chips */}
+            {/* Quick Helper Chips */}
             <div className="flex items-center gap-1.5 pt-0.5" id="city-chips-desc">
-              <span className="text-[11px] text-slate-400 font-medium">Quick pick:</span>
+              <span className="text-[10px] text-[#58615C] font-mono uppercase">Try:</span>
               {quickCities.map((c) => (
                 <button
                   key={c}
                   type="button"
                   onClick={() => handleChipClick(c)}
-                  className="text-[11px] font-semibold text-slate-600 hover:text-emerald-700 bg-slate-100 hover:bg-emerald-50 px-2 py-0.5 rounded border border-slate-200 transition cursor-pointer"
+                  className="text-[10px] font-bold text-[#9FA6A1] hover:text-[#0B0D0C] hover:bg-[#99D977] light:text-[#58615C] light:hover:text-[#0B0D0C] light:hover:bg-[#99D977] bg-[#0B0D0C] light:bg-[#F3F5F4] px-2 py-0.5 rounded-full border border-[#2A2E2B] light:border-[#DDE3E0] transition cursor-pointer"
                   aria-label={`Select city ${c}`}
                 >
                   {c}
@@ -111,13 +113,13 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
           </div>
 
           {/* 2. Household Type */}
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <label
               htmlFor="profile-household"
-              className="text-xs font-semibold text-slate-800 flex items-center gap-1.5"
+              className="text-xs font-bold text-white light:text-[#121614] flex items-center gap-1.5"
             >
-              <Home className="w-3.5 h-3.5 text-blue-600" aria-hidden="true" />
-              Household Type
+              <Home className="w-3.5 h-3.5 text-[#9FA6A1]" aria-hidden="true" />
+              Household Structure
             </label>
             <select
               id="profile-household"
@@ -128,7 +130,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
                   householdType: e.target.value as HouseholdType,
                 }))
               }
-              className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2.5 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600 transition cursor-pointer font-medium"
+              className="w-full bg-[#0B0D0C] light:bg-[#F3F5F4] border border-[#2A2E2B] light:border-[#DDE3E0] rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white light:text-[#121614] focus:outline-none focus:ring-2 focus:ring-[#99D977] font-medium cursor-pointer"
             >
               <option value="solo">Solo Professional</option>
               <option value="family_with_kids">Family with Young Kids</option>
@@ -138,12 +140,12 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
           </div>
 
           {/* 3. Commute Mode */}
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <label
               htmlFor="profile-commute"
-              className="text-xs font-semibold text-slate-800 flex items-center gap-1.5"
+              className="text-xs font-bold text-white light:text-[#121614] flex items-center gap-1.5"
             >
-              <Wind className="w-3.5 h-3.5 text-sky-600" aria-hidden="true" />
+              <Wind className="w-3.5 h-3.5 text-[#9FA6A1]" aria-hidden="true" />
               Primary Commute
             </label>
             <select
@@ -155,23 +157,23 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
                   commuteMode: e.target.value as CommuteMode,
                 }))
               }
-              className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2.5 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600 transition cursor-pointer font-medium"
+              className="w-full bg-[#0B0D0C] light:bg-[#F3F5F4] border border-[#2A2E2B] light:border-[#DDE3E0] rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white light:text-[#121614] focus:outline-none focus:ring-2 focus:ring-[#99D977] font-medium cursor-pointer"
             >
               <option value="car_petrol">Private Car (Petrol/Diesel)</option>
-              <option value="two_wheeler">Two-Wheeler / Motorcycle</option>
+              <option value="two_wheeler">Two-Wheeler / Scooter</option>
               <option value="public_transit">Public Transit (Metro/Bus)</option>
               <option value="walk_cycle">Bicycle / Walking</option>
-              <option value="work_from_home">Full Remote / Work From Home</option>
+              <option value="work_from_home">Work From Home (Full Remote)</option>
             </select>
           </div>
 
           {/* 4. Health Sensitivity */}
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <label
               htmlFor="profile-sensitivity"
-              className="text-xs font-semibold text-slate-800 flex items-center gap-1.5"
+              className="text-xs font-bold text-white light:text-[#121614] flex items-center gap-1.5"
             >
-              <Activity className="w-3.5 h-3.5 text-rose-600" aria-hidden="true" />
+              <Activity className="w-3.5 h-3.5 text-[#9FA6A1]" aria-hidden="true" />
               Health Sensitivity
             </label>
             <select
@@ -183,22 +185,22 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
                   sensitivity: e.target.value as HealthSensitivity,
                 }))
               }
-              className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2.5 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600 transition cursor-pointer font-medium"
+              className="w-full bg-[#0B0D0C] light:bg-[#F3F5F4] border border-[#2A2E2B] light:border-[#DDE3E0] rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white light:text-[#121614] focus:outline-none focus:ring-2 focus:ring-[#99D977] font-medium cursor-pointer"
             >
               <option value="standard">Standard Tolerance</option>
               <option value="asthma_respiratory">Asthma / Chronic Respiratory</option>
-              <option value="cardiovascular">Cardiovascular Condition</option>
+              <option value="cardiovascular">Cardiovascular Risk</option>
               <option value="pregnant_or_infant">Pregnancy or Infant Care</option>
             </select>
           </div>
 
           {/* 5. Home Air Setup */}
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <label
               htmlFor="profile-homesetup"
-              className="text-xs font-semibold text-slate-800 flex items-center gap-1.5"
+              className="text-xs font-bold text-white light:text-[#121614] flex items-center gap-1.5"
             >
-              <Building2 className="w-3.5 h-3.5 text-amber-600" aria-hidden="true" />
+              <Building2 className="w-3.5 h-3.5 text-[#9FA6A1]" aria-hidden="true" />
               Home Air Setup
             </label>
             <select
@@ -210,70 +212,81 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
                   homeSetup: e.target.value as HomeSetup,
                 }))
               }
-              className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2.5 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600 transition cursor-pointer font-medium"
+              className="w-full bg-[#0B0D0C] light:bg-[#F3F5F4] border border-[#2A2E2B] light:border-[#DDE3E0] rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white light:text-[#121614] focus:outline-none focus:ring-2 focus:ring-[#99D977] font-medium cursor-pointer"
             >
               <option value="basic_ventilation">Natural Ventilation Only</option>
-              <option value="ac_no_purifier">AC / Heat Pump (No HEPA)</option>
+              <option value="ac_no_purifier">AC Unit (No HEPA)</option>
               <option value="hepa_purifier">HEPA Air Purifier Operational</option>
-              <option value="older_drafty_home">Older / High-Infiltration Building</option>
+              <option value="older_drafty_home">Older / High-Draft Envelope</option>
             </select>
           </div>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 border-t border-slate-100">
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-semibold rounded-xl transition shadow-sm cursor-pointer text-sm"
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                <span>Fetching Live Air Quality...</span>
-              </>
-            ) : (
-              <>
-                <Search className="w-4 h-4" aria-hidden="true" />
-                <span>1. Fetch Live AQI</span>
-              </>
-            )}
-          </button>
-
-          {hasLiveAqi && (
+        {/* Buttons Row */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 border-t border-[#2A2E2B] light:border-[#DDE3E0]">
+          <div className="flex items-center gap-2">
             <button
-              type="button"
-              onClick={onGeneratePlan}
-              disabled={isPlanLoading}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white font-semibold rounded-xl transition shadow-sm cursor-pointer text-sm"
+              type="submit"
+              disabled={isWorking}
+              className="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-[#99D977] hover:bg-[#85c962] disabled:bg-[#2A2E2B] text-[#0B0D0C] disabled:text-[#58615C] font-extrabold rounded-full transition shadow-md shadow-[#99D977]/20 cursor-pointer text-xs sm:text-sm tracking-tight"
             >
-              {isPlanLoading ? (
+              {pipelineStep === 'aqi' ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                  <span>Generating via Gemini 3.8 Flash...</span>
+                  <span>1/2 Fetching live AQI...</span>
+                </>
+              ) : pipelineStep === 'plan' ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  <span>2/2 Generating AI Plan...</span>
                 </>
               ) : (
                 <>
-                  <Sparkles className="w-4 h-4" aria-hidden="true" />
-                  <span>2. Generate Action Plan (Gemini)</span>
+                  <Sparkles className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
+                  <span>Analyze Air & Generate Plan</span>
                 </>
               )}
             </button>
-          )}
+
+            {hasLiveAqi && (
+              <button
+                type="button"
+                onClick={onRefreshAqiOnly}
+                disabled={isWorking}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#0B0D0C] hover:bg-[#2A2E2B] light:bg-[#F3F5F4] light:hover:bg-[#E4ECE7] text-white light:text-[#121614] border border-[#2A2E2B] light:border-[#DDE3E0] font-bold rounded-full transition cursor-pointer text-xs"
+              >
+                <RefreshCw className="w-3.5 h-3.5 text-[#9FA6A1]" aria-hidden="true" />
+                <span>Refresh AQI Only</span>
+              </button>
+            )}
+          </div>
         </div>
       </form>
 
-      {/* Visible Edge-Case Validation Alert */}
-      {error && (
+      {/* Error Banners */}
+      {aqiError && (
         <div
           role="alert"
           aria-live="assertive"
-          className="p-4 bg-red-50 border-l-4 border-red-600 rounded-r-xl text-red-900 text-sm flex items-start gap-3 shadow-xs"
+          className="p-4 bg-red-950/40 border border-red-800/80 rounded-2xl text-red-200 text-xs flex items-start gap-3"
         >
-          <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" aria-hidden="true" />
-          <div className="space-y-1">
-            <h3 className="font-bold text-red-950">Location or Input Error</h3>
-            <p className="text-red-800 leading-relaxed">{error}</p>
+          <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="space-y-0.5">
+            <strong className="font-bold text-white block">Location Error</strong>
+            <span>{aqiError}</span>
+          </div>
+        </div>
+      )}
+      {planError && (
+        <div
+          role="alert"
+          aria-live="assertive"
+          className="p-4 bg-amber-950/40 border border-amber-800/80 rounded-2xl text-amber-200 text-xs flex items-start gap-3"
+        >
+          <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="space-y-0.5">
+            <strong className="font-bold text-white block">AI Plan Generation Error</strong>
+            <span>{planError}</span>
           </div>
         </div>
       )}
