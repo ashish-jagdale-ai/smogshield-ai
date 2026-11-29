@@ -1,0 +1,4 @@
+api/*.test.ts
+tests/
+*.test.ts
+*.test.tsx

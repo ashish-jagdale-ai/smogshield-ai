@@ -191,7 +191,7 @@ Requirements for the Action Plan:
     };
 
     const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.8-flash',
       contents: [
         {
           role: 'user',
@@ -247,7 +247,7 @@ Requirements for the Action Plan:
       recommendations,
       communityTip: String(rawJson.communityTip || ''),
       promptPreview,
-      modelUsed: 'gemini-2.5-flash',
+      modelUsed: 'gemini-3.8-flash',
       generatedAt: new Date().toISOString(),
     };
 
