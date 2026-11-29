@@ -3,7 +3,7 @@
 > **Challenge 6: Urban Air Quality Assistant**  
 > *A GenAI-driven atmospheric health and mitigation platform for families and vulnerable communities navigating winter smog inversions.*
 
-[![Live Deployed URL](https://img.shields.io/badge/Deployed%20App-Vercel-black?style=for-the-badge&logo=vercel)](https://smogshield-ai.vercel.app)
+[![Live Deployed URL](https://img.shields.io/badge/Deployed%20App-Vercel-black?style=for-the-badge&logo=vercel)](https://smogshield-ai-brown.vercel.app)
 [![Demo Video](https://img.shields.io/badge/Demo%20Video-YouTube-red?style=for-the-badge&logo=youtube)](https://youtu.be/placeholder-demo-video)
 [![Tests Passing](https://img.shields.io/badge/Tests-32%20Passed-99D977?style=for-the-badge&logo=vitest&logoColor=0B0D0C)](https://github.com/)
 [![WCAG AAA Contrast](https://img.shields.io/badge/Accessibility-WCAG%202.1%20AAA-7A3E9D?style=for-the-badge&logo=w3c)](https://www.w3.org/WAI/standards-guidelines/wcag/)
